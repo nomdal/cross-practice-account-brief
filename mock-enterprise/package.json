@@ -1,0 +1,6 @@
+{
+  "name": "account-brief-enterprise-mock",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" }
+}

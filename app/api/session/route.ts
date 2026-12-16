@@ -1,0 +1,3 @@
+import { cookies } from 'next/headers';
+import { body,matches,sessionToken,failure,requireSameOrigin } from '@/lib/access';
+export async function POST(req:Request){try{requireSameOrigin(req);const {secret}=await body(req);if(typeof secret!=='string'||!process.env.DEMO_ACCESS_SECRET||process.env.DEMO_ACCESS_SECRET.length<32||!matches(secret,process.env.DEMO_ACCESS_SECRET))return Response.json({error:'Access secret not accepted'},{status:401});(await cookies()).set('ab-session',sessionToken(),{httpOnly:true,secure:!!process.env.VERCEL,sameSite:'strict',path:'/',maxAge:28800});return Response.json({ok:true});}catch(e){return failure(e);}}
