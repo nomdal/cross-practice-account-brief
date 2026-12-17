@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
-export const accountName = 'Northwind Payments';
+// Keep the integration ID stable for stored evidence and in-flight runs.
+export const accountId = 'northwind';
+export const accountName = 'NoahBankLLC';
 export const briefOwner = 'Accenture Client Account Lead';
 export const briefingRecipient = 'Accenture Managing Director';
-export const clientParticipant = 'Northwind Payments CIO';
+export const clientParticipant = 'NoahBankLLC CIO';
 export const objective = `Prepare the ${briefingRecipient} for a meeting with the ${clientParticipant}. Bring together sales, consulting and managed services, distinguish estimates from approved commitments, and recommend a next step.`;
 export const sourceNames = ['engineering', 'opportunity', 'incident'] as const;
 export type SourceName = typeof sourceNames[number];
@@ -16,7 +18,7 @@ export const labels: Record<SourceName, { team: string; system: string }> = {
 };
 
 export const sourceRecord = z.object({
-  account: z.literal('northwind'),
+  account: z.literal(accountId),
   source: z.enum(sourceNames),
   title: z.string().min(1).max(160),
   recordId: z.string().min(1).max(120),
@@ -40,6 +42,24 @@ export const draftSchema = z.object({
   delivery: citedText,
   executiveAsk: citedText,
 });
+export const reviewOptions = {
+  'joint-review': {
+    label: 'Joint remediation review',
+    text: 'Reaffirm the Friday remediation plan and ask the CIO to agree to a joint remediation review. Defer any production delivery date.',
+  },
+  'review-and-expansion': {
+    label: 'Joint review and expansion follow-up',
+    text: 'Reaffirm the Friday remediation plan and ask the CIO to agree to a joint remediation review. Agree when to revisit expansion. Defer any production delivery date.',
+  },
+} as const;
+export const reviewFocus = z.enum(['joint-review', 'review-and-expansion']);
+export type ReviewFocus = z.infer<typeof reviewFocus>;
+export const defaultReviewFocus: ReviewFocus = 'joint-review';
+
+export const modelDraftSchema = draftSchema.pick({ sales: true, consulting: true }).extend({
+  suggestedFocus: reviewFocus,
+});
+
 export type DraftContent = z.infer<typeof draftSchema>;
 export const sectionLabels: Record<keyof DraftContent, string> = {
   sales: 'Sales position · internal only',
@@ -61,6 +81,7 @@ export type Preparation = {
   reviewer: string;
   scenario: Scenario;
   objective: string;
+  accountLabel?: string;
   workflowId?: string;
   createdAt: string;
   status: 'collecting' | 'ready' | 'incomplete';
@@ -73,6 +94,8 @@ export type Preparation = {
     mode: 'sample' | 'gateway';
     model?: string;
     durationMs: number;
+    inputTokens?: number;
+    outputTokens?: number;
   };
   approvedAt?: string;
   approvedAsk?: string;
@@ -80,7 +103,7 @@ export type Preparation = {
 
 export function newPreparation(id: string, reviewer: string, scenario: Scenario, goal: string): Preparation {
   return {
-    id, reviewer, scenario, objective: goal, status: 'collecting', createdAt: new Date().toISOString(),
+    id, reviewer, scenario, objective: goal, accountLabel: accountName, status: 'collecting', createdAt: new Date().toISOString(),
     sources: {
       engineering: { status: 'waiting', attempt: 0 },
       opportunity: { status: 'waiting', attempt: 0 },
@@ -110,35 +133,60 @@ export function validateDraft(input: unknown, snapshot: SourceRecord[]): DraftCo
         throw new Error('A quotation could not be verified against the frozen source.');
       }
     }
+    const numbers = (text: string) => text.toLowerCase().match(/\$?\b\d+(?:,\d{3})*(?:\.\d+)?(?:[kmb]\b|%)?/g) ?? [];
+    const citedNumbers = new Set(evidence.flatMap(item => numbers(item.quote)));
+    if (numbers(content[key].text).some(number => !citedNumbers.has(number))) {
+      throw new Error('A written number was missing from the cited evidence.');
+    }
   }
   return content;
 }
 
-export function sampleDraft(snapshot: SourceRecord[]): DraftContent {
-  const quote = (source: SourceName, prefix: string) => {
-    const line = snapshot.find(item => item.source === source)?.body.split('\n').find(value => value.startsWith(prefix));
-    if (!line) throw new Error('The sample requires the Northwind example records.');
-    return { source, quote: line };
-  };
-  const approval = quote('incident', 'Approved customer communication');
-  const date = quote('incident', 'Production delivery date');
-  return validateDraft({
-    sales: {
-      text: 'Sales wants to discuss a $4M AI expansion. Managed services has an $18M renewal at stake. Keep both figures in the internal pre-read.',
-      evidence: [quote('opportunity', 'Commercial position')],
-    },
-    consulting: {
-      text: 'The delivery team estimates a fix next week, subject to validation. Treat that as planning input.',
-      evidence: [quote('engineering', 'Engineering estimate')],
-    },
+function quoteLine(snapshot: SourceRecord[], source: SourceName, prefix: string) {
+  const quote = snapshot.find(item => item.source === source)?.body.split('\n').find(value => value.startsWith(prefix));
+  if (!quote) throw new Error('The required synthetic source line is missing.');
+  return { source, quote };
+}
+
+function incidentPolicy(snapshot: SourceRecord[], focus: ReviewFocus) {
+  const approval = quoteLine(snapshot, 'incident', 'Approved customer communication');
+  const date = quoteLine(snapshot, 'incident', 'Production delivery date');
+
+  // The mock policy is keyed to explicitly recognized structured lines. A new
+  // approval or an unexpected source revision needs a policy review before use.
+  if (approval.quote !== 'Approved customer communication: Provide a validated remediation plan by Friday, December 18.' ||
+      date.quote !== 'Production delivery date: No date has been approved for customer communication.') {
+    throw new Error('The incident commitment changed. Verify the approved language before continuing.');
+  }
+  return {
     delivery: {
       text: 'The approved customer commitment is a validated remediation plan by Friday. A production delivery date is pending approval.',
       evidence: [approval, date],
     },
-    executiveAsk: {
-      text: 'Acknowledge the incident, reaffirm the Friday plan and ask the CIO to agree to a joint remediation review and the conditions for resuming expansion discussions. Defer any delivery date.',
-      evidence: [approval, date, quote('opportunity', 'Commercial position')],
+    executiveAsk: { text: reviewOptions[focus].text, evidence: [approval, date] },
+  };
+}
+
+export function policyReviewedAsk(snapshot: SourceRecord[], focus: ReviewFocus) {
+  return incidentPolicy(snapshot, focus).executiveAsk.text;
+}
+
+export function assembleModelDraft(input: unknown, snapshot: SourceRecord[]): DraftContent {
+  const { sales, consulting, suggestedFocus } = modelDraftSchema.strict().parse(input);
+  return validateDraft({ sales, consulting, ...incidentPolicy(snapshot, suggestedFocus) }, snapshot);
+}
+
+export function sampleDraft(snapshot: SourceRecord[]): DraftContent {
+  return validateDraft({
+    sales: {
+      text: 'Sales wants to discuss a $4M AI expansion. Managed services has an $18M renewal at stake. Keep both figures in the internal pre-read.',
+      evidence: [quoteLine(snapshot, 'opportunity', 'Commercial position')],
     },
+    consulting: {
+      text: 'The delivery team estimates a fix next week, subject to validation. Treat that as planning input.',
+      evidence: [quoteLine(snapshot, 'engineering', 'Engineering estimate')],
+    },
+    ...incidentPolicy(snapshot, defaultReviewFocus),
   }, snapshot);
 }
 

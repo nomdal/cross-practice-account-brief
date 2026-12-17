@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { start } from 'workflow/api';
 import { z } from 'zod';
 import { authorized, body, failure, guard } from '@/lib/access';
-import { newPreparation, objective, ownedPreparation, scenarioNames } from '@/lib/preparation';
+import { defaultReviewFocus, newPreparation, objective, ownedPreparation, policyReviewedAsk, reviewFocus, scenarioNames } from '@/lib/preparation';
 import { reviewerIdentity } from '@/lib/preparation-access';
 import { mutate, readState } from '@/lib/store';
 import { prepareAccount } from '@/workflows/prepare-account';
 
 const inputSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('start'), scenario: z.enum(scenarioNames), objective: z.string().trim().min(8).max(600).default(objective) }),
-  z.object({ action: z.literal('approve'), id: z.uuid(), draftId: z.uuid(), reviewedAsk: z.string().trim().min(8).max(650).optional() }),
+  z.object({ action: z.literal('approve'), id: z.uuid(), draftId: z.uuid(), reviewFocus: reviewFocus.optional(), reviewedAsk: z.never().optional() }).strict(),
 ]);
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -37,11 +37,9 @@ export async function POST(request: Request) {
           throw new Error('Review the current draft with complete evidence before approving.');
         }
         if (!run.approvedAt) {
+          // Resolve the selected wording against sealed evidence on the server.
+          run.approvedAsk = policyReviewedAsk(run.snapshot, input.reviewFocus ?? defaultReviewFocus);
           run.approvedAt = new Date().toISOString();
-          // Preserve the generated text and its citations alongside the reviewer's final wording.
-          if (input.reviewedAsk && input.reviewedAsk !== run.draft.content.executiveAsk.text) {
-            run.approvedAsk = input.reviewedAsk;
-          }
         }
         return run;
       });

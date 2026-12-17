@@ -1,98 +1,82 @@
-# One account briefing across sales, consulting and delivery
+# Vercel platform evaluation for Accenture
 
-**Proposal for Accenture Enterprise Applications and Sales Enablement leadership**
+**Decision requested**  
+Sponsor a four-week evaluation of Vercel for taking AI-assisted prototypes into supported enterprise applications. Begin with one Financial Services account team and one Enterprise Applications owner. Use the evaluation to decide whether to standardize the delivery approach for more internal tools and client engagements. [One-page summary](EXECUTIVE-SUMMARY.md)
 
-Accenture describes its work across strategy, consulting, technology integration and managed services. This proposal uses a fictional payments client, synthetic records and a hypothetical internal architecture to evaluate one workflow across those disciplines. [Accenture FY2026 annual report](https://investor.accenture.com/~/media/Files/A/accenture-v4/investors/home/accenture-annual-report-2026.pdf)
+## The problem and the existing workflow
 
-## The pilot decision
+A Client Account Lead preparing an executive meeting typically needs the CRM perspective, the engineering estimate, and the commitment approved by delivery. In this fictional exercise, an Accenture Managing Director meets the CIO of NoahBankLLC. Sales wants to advance a $4M AI opportunity ahead of an $18M managed-services renewal. Consulting estimates a fix could be feasible next week. Managed Services has approved a validated remediation plan by Friday, December 18, 2026. All account details and Accenture’s proposed technology stack are synthetic.
 
-Sponsor a four-week pilot to evaluate Vercel for an AI-enabled internal application. Enterprise Applications would own the technical evaluation. Sales Enablement and a Financial Services Client Account Lead would measure whether the application improves preparation across practices. The CIO would use the results to decide whether to sponsor a broader rollout. These roles and the current environment are discovery assumptions.
+An off-the-shelf meeting brief may already cover most preparation. Microsoft 365 Copilot’s Sales agent combines CRM context, recent communications and AI insights. Confirm actual entitlement, requirements and available extension points before deciding whether to build. We assume a practice has also prototyped a narrow cross-system workflow. In the exercise, that prototype reads several APIs synchronously and calls a model directly. If the incident source fails late, the account team reconciles the gap by hand and the support team has to work out what ran. Across many bespoke tools, teams also repeat release, retry and observability work. These are discovery hypotheses for the pilot. [Microsoft Sales agent](https://learn.microsoft.com/microsoft-sales-copilot/use-sales-chat)
 
-## The decision before the client meeting
-
-On December 17, an Accenture Managing Director meets the CIO of Northwind Payments. Sales wants to advance a $4M AI opportunity. Consulting is working through an integration defect and estimates a fix could be feasible next week. Managed Services owns the open incident and faces an $18M renewal. It has approved a validated remediation plan by Friday, December 18. The production date is still pending approval.
-
-An Accenture Client Account Lead must translate these separate perspectives into one briefing. Sales owns commercial priorities. Consultants own the technical analysis and its assumptions. The delivery owner controls incident status and approved customer communications. Before the meeting, the team needs to agree on what the Managing Director should say, what to ask for, and which details belong in the internal pre-read.
-
-**Proposed executive ask.** Acknowledge the incident, reaffirm the remediation plan and agree on a joint review. Establish the conditions for resuming the expansion conversation. Keep the production date pending Engineering validation and approval.
-
-## Where preparation breaks today
-
-The pilot assumes a synchronous briefing utility built within one practice. Preparing an account-level view now depends on systems owned by other teams. A single unavailable record can leave an Client Account Lead restarting the run or reconciling missing information manually. We would validate that pain and the ownership model directly with the account team.
-
-```mermaid
-flowchart LR
-    A[Global Client Account Lead] --> U[Practice-owned briefing utility]
-    U --> S[CRM: sales priorities]
-    U --> N[Engineering notes: implementation risk]
-    U --> I[ITSM: incident and approved communication]
-    U --> M[Direct model call]
-    U --> H[Manual reconciliation and review]
-    H --> E[Accenture Managing Director]
-```
-
-## Pilot architecture
-
-```mermaid
-flowchart LR
-    A[Client Account Lead] --> APP[Next.js on Vercel]
-    APP --> W[Vercel Workflows]
-    W --> G[GitHub: revision-pinned consulting note]
-    W --> E[Enterprise integration API]
-    E --> C[CRM opportunity]
-    E --> I[ITSM incident]
-    W --> P[(Postgres: sealed evidence and run state)]
-    APP --> P
-    APP --> SDK[AI SDK structured draft]
-    SDK --> GW[Vercel AI Gateway]
-    GW --> M[Approved model]
-    APP --> R[Client Account Lead review]
-    R --> MD[Managing Director pre-read]
-```
-
-| Vercel choice | Reason | Tradeoff |
-|---|---|---|
-| Next.js on Vercel | One workspace for preparation, source inspection and approval. The build can prerender the loading shell while protected data loads per request. | The shell carries no account data. Every evidence or approval request checks access. |
-| Workflows | Separate durable source reads preserve completed work while a transient service failure retries. | Retries are bounded. Missing required evidence leads to an incomplete run and a manual recovery decision. |
-| AI SDK | Structured draft keeps the three roles and executive ask distinct and supports exact-quote verification. | A valid quote can still support a misleading conclusion. A human approves the document. |
-| AI Gateway | Configurable routing to approved models and a single access path. | Model access and data policies must be validated. Generation can restart using the same sealed snapshot. |
-
-The production proposal keeps account and incident ownership in the CRM and ITSM systems, technical evidence in the existing engineering system, and employee identity in the corporate IdP. An existing customer integration tier would enforce source-level and client-account authorization. The demo uses a pinned synthetic GitHub note when configured, a separate HTTP service representing CRM and ITSM, and reviewer-scoped synthetic runs. Local mode reads a bundled engineering fixture. Public company context and synthetic demo data are the only inputs.
-
-## What Vercel changes
-
-The existing CRM, engineering and ITSM systems remain authoritative. Vercel runs the web workspace, the source collection and the model call. A live trace lets the platform owner see that an ITSM failure retried independently while sales and consulting stayed complete. AI Gateway supplies the model access path and the app checks citations before review. A Preview Deployment gives Sales Enablement and delivery leads a URL to review changes before rollout.
-
-Compare this architecture with the incumbent workflow on operator ownership, integration effort, data policy and cost per completed brief. Use the same recoverable and sustained outage cases for both.
-
-## Pilot and rollout
-
-Ask for a four-week pilot on one strategic account with a Sales Enablement sponsor, an Enterprise Applications owner, a Client Account Lead and a delivery reviewer.
-
-1. Deploy a preview with synthetic records and run the source, authorization, recovery and review checks.
-2. Validate access boundaries, approved data fields, permitted model locations, retention and the source authority matrix with Security and service owners.
-3. Canary with a designated account team. Compare matched briefings with the current process and keep executive distribution under human control.
-4. Expand after review. Track elapsed time to an approved brief, manual restarts, missing evidence, correction rate and unsupported commitments. Propose a 50% lower median preparation time as a pilot target after establishing the baseline.
-5. Halt on unauthorized access, an evidence-gate bypass or an unsupported approved commitment. Restore the known-good deployment or the existing briefing process. Reconcile in-flight runs and persisted records separately because a code rollback does not reverse database state.
-
-| Measure | Proposed pilot criterion |
+| Discovery question | Decision it informs |
 |---|---|
-| Elapsed time to an approved brief | Target 50% lower median across matched cases after establishing the baseline. |
-| Source traceability | Every material factual claim links to its supporting source. Review whether the source supports the claim. |
-| Customer commitments | Zero unapproved commitments in sampled approved briefs. |
-| Transient source failure | Zero operator restarts for the agreed failure case. Verify persistent failures remain visible and block approval. |
-| Delivery and operating cost | Time a representative app change from request to stakeholder preview. Record platform spend, model cost per completed brief and operator time. |
+| Can the incumbent handle the delivery approval policy using supported configuration? | Keep or extend it if it meets the requirement and the economics work. |
+| Which platform tasks do developers repeat across practices, and who gets paged? | Select a workload with measurable delivery and support friction. |
+| What expense can Procurement remove at renewal? | Treat licensed-feature substitution as cash savings only after confirmation. |
 
-For sizing, assume 20 briefs per month, 90 minutes of staff time per brief and 45 minutes with the workflow. That would free 15 staff hours monthly. At an illustrative loaded cost of $150 per hour, that is $2,250 in monthly capacity before platform, model, integration and support costs. The pilot should replace each assumption with observed figures. Treat the result as capacity for other work.
+## Current and proposed boundaries
 
-Evaluate whether the integration and governance patterns are worth reusing for other practices after the pilot. Client-facing deployments would have their own approval and isolation requirements.
+```mermaid
+flowchart LR
+    A[Account team] --> B[Meeting prep in incumbent tooling]
+    A --> P[Practice prototype]
+    P --> I[Existing integration tier]
+    P --> M[Direct model call]
+    I --> R[CRM, engineering and ITSM]
+    P --> H[Manual reconciliation and review]
+```
 
-## Risks, demo and validation
+Vercel’s primary role is **Connect**. It would run the web app, release path and workflow that reads existing systems. AI Gateway and AI SDK augment draft generation. CRM, incident policy, engineering revisions, corporate identity and approved providers stay with their owners. Accenture keeps its integration tier and can use it to enforce per-account source permissions. Source changes and customer communications remain in their respective systems.
 
-- If the incident service stays unavailable, the Client Account Lead contacts its owner. Earlier approved briefs remain readable with their original timestamps and evidence.
-- The mock simulates the service outcomes. Verify production tenancy, permissions, network location and regional processing end to end before using customer data.
-- The current data layout uses a locked demo row. Production requires per-account authorization, an explicit retention policy and indexing and capacity evaluation.
-- The exact-match check covers citation integrity. Human review covers source authority and whether an inference follows from the record. See [observed evaluation results](EVALUATION.md).
-- Implementation was AI-assisted with Codex. The review path combines executable checks, a local production-build smoke test and an explicit semantic review rubric. The visible source retry and blocked-draft state make the failure actionable. A hosted run exercised model access through AI Gateway. Model fallback and production policy validation remain pilot work.
+```mermaid
+flowchart LR
+    U[Client Account Lead] --> WEB[Next.js on Vercel]
+    WEB --> W[Vercel Workflows]
+    W --> G[GitHub pinned synthetic note]
+    W --> M[HTTPS mock of CRM and ITSM]
+    W --> P[(Postgres)]
+    WEB --> P
+    WEB --> AI[AI SDK and AI Gateway]
+    AI --> MD[Configured model]
+    WEB --> H[Policy-controlled wording and human review]
+```
 
-[Hosted workspace](https://accountbriefsapp.vercel.app/strategic-accounts) · [Setup](../README.md) · [Product walkthrough](DEMO.md)
+In the running demo, server-side steps fetch a commit-pinned public note and a separate HTTPS mock using a scoped bearer token. Workflow state and the application snapshot have different roles. The snapshot and authorization state live in Postgres. The draft endpoint sends a sealed synthetic snapshot and meeting objective to the configured model through AI Gateway. The browser receives source text, run status, draft fragments and approved outcomes after unlocking. In an enterprise pilot, confirm identity, entitlements and network paths for both runtime and Workflow steps. Review data placement, retention, telemetry, credentials and model processing before any client data is enabled.
+
+## What the delivery team can verify
+
+| Capability | Evidence and tradeoff |
+|---|---|
+| Git and Preview Deployments | Compare a stakeholder change and its isolated review URL with the previous production build. Record real lead time and human effort. Validate access and isolation before involving a client. |
+| Vercel Workflows | ITSM returns two 503s and succeeds on attempt three while GitHub and CRM each execute once. A sustained outage ends on attempt four and blocks new drafting or approval. Earlier approved briefs remain visible. Teams still design retries and concurrency. |
+| Next.js | The build emits a partially prerendered shell. Suspense covers request-time access checks. Run status is request-time data and browser polling bypasses shared caching. The draft stream is a separate request. |
+| AI SDK and AI Gateway | Live structured text and citations for sales and consulting. Allowed actions, delivery commitment and reviewer options are enforced in code. Token counts and duration are available on a successful live response. Exact quotes and numeric checks leave reasoning for human review. Model fallback and cost require separate validation. |
+
+See the [walkthrough](DEMO.md) and [verification record](EVALUATION.md). [Vercel Workflows](https://vercel.com/docs/workflows) · [Preview Deployments](https://vercel.com/docs/deployments/environments) · [AI Gateway](https://vercel.com/ai-gateway)
+
+## Build, buy or extend
+
+| Route | Evaluate |
+|---|---|
+| Extend the meeting-prep product | Check policy coverage, access to authoritative records, support model and marginal license cost. |
+| Build on the incumbent cloud | Price equivalent hosting, workflow, model integration, review environments, incident support and operating ownership. Reuse existing controls and tooling where they already fit. |
+| Build on Vercel | Test whether a reviewed preview and recoverable workflow take fewer engineering hours at comparable reliability, governance and cost. Include platform spend, client isolation and portability. |
+
+Illustrative break-even. Assume $12,000 to build, migrate and complete security review. Assume $500 per month for hosting and inference plus $500 for maintenance and support. An avoidable $2,000 monthly expense yields $1,000 monthly net cash savings and a 12-month payback. At zero avoidable license or integration expense, this scenario adds $1,000 monthly cash cost. Track staff capacity separately. Replace every number with Procurement and pilot data.
+
+## Four-week evaluation and release
+
+Use the same change request and outage on both implementations. Capture elapsed time and engineer hours to a reviewed preview, deployment lead time, manual interventions, time to diagnose, cost per approved run including retries and ownership after handoff. Independently track briefing preparation time, corrections and unauthorized commitments. Agree go or no-go in advance. Example pilot thresholds are 30% fewer engineering hours to preview, zero operator restarts in the defined transient failure, zero unauthorized delivery commitments and a jointly agreed cost ceiling. These are evaluation targets.
+
+Start in a protected preview with synthetic records. Validate behavior, permissions, release and data rollback. Run a small cohort with an application owner, delivery policy owner and an escalation contact. Cut over after approval. Roll back code to the known-good deployment if gates fail. Keep schema compatible during rollout, identify in-flight workflows and reconcile persisted records independently. Consider Rolling Releases only after confirming plan and operational fit. [Promotion and rollback](https://vercel.com/docs/deployments/promoting-a-deployment) · [Rolling Releases](https://vercel.com/docs/rolling-releases)
+
+For client delivery, adapt the pattern for a bank’s incident communications workflow. Reuse the preview process, independent source reads, approval boundary and recovery tests. Establish a separate client-owned deployment, identity, data store, model policy, operational ownership and cost allocation. Compare the time and effort to deliver the first client-reviewed change. This is a proposed reuse case.
+
+## Scope, risk and handoff
+
+The demo uses a shared synthetic access secret and reviewer-scoped runs. Production requirements include worker and user identity, entitlements, an approved private or public integration path, region and retention review, least privilege and an on-call owner. Exact-quote validation cannot verify entailment. The scenario-specific approved wording follows recognized incident lines. Changing the incident schema or policy requires review. The JSON demo store and sequential source reads are deliberate scope choices. Validate scale and processing locations on the pilot topology. [Vercel guidance on governing internal tooling](https://vercel.com/i/how-enterprises-build-and-govern-internal-tooling)
+
+Development was AI-assisted. The repository exposes decision comments, deterministic tests, a smoke runner, explicit sample mode and documented live observations.
+
+[Open demo](https://accountbriefsapp.vercel.app/strategic-accounts) · [Source](https://github.com/nomdal/cross-practice-account-brief) · [Setup and sample scenarios](../README.md)

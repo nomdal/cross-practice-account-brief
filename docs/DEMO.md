@@ -1,17 +1,14 @@
-# Product walkthrough
+# Platform walkthrough
 
-An Accenture Client Account Lead uses Account Brief to prepare an Accenture Managing Director for a meeting with the CIO of Northwind Payments, a fictional client. The walkthrough shows how Vercel can support the handoff across sales, technology consulting and managed services. Open the [workspace](https://accountbriefsapp.vercel.app/strategic-accounts), [customer proposal](CUSTOMER-BRIEF.md) and [evaluation](EVALUATION.md). Request a workspace access code from the project owner if prompted.
+Open the [NoahBankLLC exercise](https://accountbriefsapp.vercel.app/strategic-accounts). Obtain the demo access secret privately if prompted. All examples use synthetic data.
 
-| Time | Show and discuss |
+| Show | What to verify |
 |---|---|
-| 0:00–1:00 | Open Northwind Payments and identify the Client Account Lead and meeting attendees. Ask who may commit to a delivery date and how the team proceeds if its incident record is unavailable. |
-| 1:00–3:00 | Keep the prefilled objective. Select **Incident source recovers after two 503s**, then click **Prepare briefing**. Sales and consulting complete first. Show the incident retry and the blocked draft, then expand **Execution details** when the evidence is sealed. |
-| 3:00–5:00 | Click **Generate live draft** or **Use sample draft**. Sample mode has zero model calls. Open the incident citation in the ask and compare it with the consulting estimate. The approved commitment is a validated remediation plan by Friday. The production date remains pending approval. |
-| 5:00–7:00 | Edit **Executive ask for approval** to reaffirm the plan and ask for a joint review. Approve, reload and reopen the record. Expand **Original draft before reviewer edit** to compare the two versions and inspect the retained citations. |
-| 7:00–9:00 | Connect Vercel Workflows and AI Gateway to independent recovery, source verification and a separate model request. Show how a stakeholder can review the application on a Preview Deployment. Compare application deployment rollback with record reconciliation. |
-| 9:00–10:30 | Review measured validation results and the case where a valid quote still accompanies an unsupported claim. Describe the proposed matched pilot. |
-| 10:30–12:00 | Discuss account-level access, a designated pilot cohort, canary and rollback. Agree on the pilot owner and the conditions for expanding it. |
+| Keep the prefilled meeting objective. Select **Incident source recovers after two 503s** and click **Prepare briefing**. | Workflows collects two sources, then independently retries ITSM. Drafting remains gated until all sources are sealed. Open **Execution details** for the run ID. |
+| Choose **Generate live draft** when enabled. | AI SDK streams unverified consulting text. The final version cites Sales and Consulting. The app constructs delivery and the executive ask from the incident policy and offers a bounded action to the reviewer. |
+| Open the Consulting citation and **INC-8822**. | The estimate is a conditional fix next week. The authorized commitment is a Friday remediation plan. The incident record does not authorize a production date. |
+| Choose **Joint review and expansion follow-up**, then **Approve briefing** and reload. | The approved ask persists beside the proposed ask and original snapshot. |
+| Choose **Incident source stays unavailable** and run it again. | The fourth attempt ends incomplete. Fresh drafting and approval stay blocked. The prior approved brief remains available from history. |
+| Compare the previous deployment with the review preview. | See the revised meeting, review controls and release path. Agree how to measure engineering effort and time to stakeholder review against an incumbent implementation. |
 
-**Repeatable scenarios.** Select **All sources available** for a healthy run. Select **Incident source stays unavailable** to illustrate the four-attempt limit. The draft remains unavailable and the previous approved brief remains readable. For additional validation, run the [smoke script](../scripts/smoke-preparation.mjs).
-
-**Example reviewed wording.** Reaffirm the plan by Friday and agree on a joint remediation review. Confirm a production date after Engineering validation and incident-owner approval.
+The deterministic **Use sample draft** option makes zero model calls and retains the same policy and evidence checks. Healthy fixture inputs are the prefilled objective and **All sources available**. For structured verification, run the [smoke script](../scripts/smoke-preparation.mjs) with the mock and app running. [Evaluation](EVALUATION.md) · [Customer proposal](CUSTOMER-BRIEF.md)

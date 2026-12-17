@@ -60,12 +60,12 @@ async function finish(id) {
 
 const workspace = await call('/strategic-accounts');
 assert.equal(workspace.status, 200);
-for (const role of ['Accenture Client Account Lead', 'Accenture Managing Director', 'Northwind Payments CIO']) {
+for (const role of ['Accenture Client Account Lead', 'Accenture Managing Director', 'NoahBankLLC CIO']) {
   assert.match(await workspace.clone().text(), new RegExp(role));
 }
 
 const active = await start('recoverable');
-assert.match(active.objective, /Accenture Managing Director.*Northwind Payments CIO/);
+assert.match(active.objective, /Accenture Managing Director.*NoahBankLLC CIO/);
 const duplicate = await start('recoverable');
 assert.equal(duplicate.id, active.id);
 let reply = await call('/api/preparations/draft', { id: active.id, mode: 'sample' });
@@ -76,6 +76,13 @@ assert.equal(recovered.sources.engineering.attempt, 1);
 assert.equal(recovered.sources.opportunity.attempt, 1);
 assert.equal(recovered.sources.incident.attempt, 3);
 assert.equal(recovered.snapshot.length, 3);
+assert.match(recovered.snapshot.find(record => record.source === 'engineering').body, /NoahBankLLC/);
+if (process.env.EXPECT_PIN) {
+  const engineering = recovered.snapshot.find(record => record.source === 'engineering');
+  assert.equal(recovered.sources.engineering.transport, 'GitHub API');
+  assert.equal(engineering.revision, process.env.EXPECT_PIN);
+  assert.match(engineering.url, /fixtures\/noah-bank-llc\/engineering\.md$/);
+}
 reply = await call('/api/preparations/draft', { id: active.id, mode: 'sample' });
 assert.equal(reply.status, 200);
 const events = (await reply.text()).trim().split('\n').map(line => JSON.parse(line));
@@ -83,8 +90,12 @@ const draft = events.find(event => event.event === 'complete')?.data?.draft;
 assert.ok(draft);
 assert.match(draft.content.delivery.text, /plan by Friday/);
 assert.equal(draft.mode, 'sample');
-const reviewedAsk = 'Reaffirm the Friday remediation plan and agree a joint review with the CIO.';
-reply = await call('/api/preparations', { action: 'approve', id: active.id, draftId: draft.id, reviewedAsk });
+const unsafe = await call('/api/preparations', {
+  action: 'approve', id: active.id, draftId: draft.id, reviewedAsk: 'Ask the CIO to approve the delivery date now.',
+});
+assert.equal(unsafe.status, 400);
+const reviewedAsk = 'Reaffirm the Friday remediation plan and ask the CIO to agree to a joint remediation review. Agree when to revisit expansion. Defer any production delivery date.';
+reply = await call('/api/preparations', { action: 'approve', id: active.id, draftId: draft.id, reviewFocus: 'review-and-expansion' });
 assert.equal(reply.status, 200);
 const approved = await reply.json();
 assert.ok(approved.approvedAt);
@@ -111,4 +122,18 @@ const restored = (await (await call('/api/preparations')).json()).runs.find(run 
 assert.equal(restored.approvedAt, approved.approvedAt);
 assert.equal(restored.approvedAsk, reviewedAsk);
 assert.deepEqual(restored.snapshot, recovered.snapshot);
-console.log('Passed recovery, gate, approval, reviewer isolation, terminal outage and persistence.');
+if (process.env.TEST_LIVE === '1') {
+  let live;
+  for (let attempt = 0; attempt < 2 && !live; attempt++) {
+    const response = await call('/api/preparations/draft', { id: healthy.id, mode: 'gateway' });
+    assert.equal(response.status, 200);
+    const events = (await response.text()).trim().split('\n').map(line => JSON.parse(line));
+    live = events.find(event => event.event === 'complete')?.data?.draft;
+    if (!live) console.log(JSON.stringify({ liveAttempt: attempt + 1, result: 'rejected' }));
+  }
+  assert.equal(live?.mode, 'gateway');
+  assert.match(live.content.executiveAsk.text, /Defer any production delivery date/);
+  console.log(JSON.stringify({ model: live.model, inputTokens: live.inputTokens, outputTokens: live.outputTokens,
+    durationMs: live.durationMs, workflowId: healthy.workflowId }));
+}
+console.log('Passed recovery, gate, policy review, reviewer isolation, terminal outage and persistence.');
