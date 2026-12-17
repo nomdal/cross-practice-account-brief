@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 export const accountName = 'Northwind Payments';
-export const objective = 'Prepare the CEO for the Northwind CIO meeting. Translate the sales, consulting and delivery positions into a recommendation, distinguish estimates from approved commitments, and propose what to ask for.';
+export const briefOwner = 'Accenture Client Account Lead';
+export const briefingRecipient = 'Accenture Managing Director';
+export const clientParticipant = 'Northwind Payments CIO';
+export const objective = `Prepare the ${briefingRecipient} for a meeting with the ${clientParticipant}. Bring together sales, consulting and managed services, distinguish estimates from approved commitments, and recommend a next step.`;
 export const sourceNames = ['engineering', 'opportunity', 'incident'] as const;
 export type SourceName = typeof sourceNames[number];
 export const scenarioNames = ['healthy', 'recoverable', 'persistent'] as const;

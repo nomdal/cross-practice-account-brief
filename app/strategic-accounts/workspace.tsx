@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowUpRight, Check, CircleAlert, Layers3, LockKeyhole, RefreshCw, ShieldCheck } from 'lucide-react';
-import { accountName, labels, objective, sectionLabels, sourceNames, type DraftContent, type Preparation, type Scenario } from '@/lib/preparation';
+import { accountName, briefOwner, briefingRecipient, clientParticipant, labels, objective, sectionLabels, sourceNames, type DraftContent, type Preparation, type Scenario } from '@/lib/preparation';
 
 async function post(path: string, input: object) {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
@@ -119,10 +119,11 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
 
   return <main className="sa-frame sa-main">
     <div className="sa-hero">
-      <p className="sa-eyebrow">Accenture / Client account</p>
+      <p className="sa-eyebrow">Accenture / Financial Services</p>
       <h1>{accountName}</h1>
-      <p>Prepare the CEO for the CIO meeting. Translate commercial priorities, implementation risks, and approved commitments into a decision the executive can act on.</p>
-      <div className="sa-meeting"><span>Executive account review</span><span>December 17 · 9:00 AM</span></div>
+      <p>Bring sales, technology consulting and managed services together before the client meeting.</p>
+      <div className="sa-meeting"><span>{briefingRecipient} meets {clientParticipant}</span><span>December 17 · 9:00 AM</span></div>
+      <p className="sa-muted">Brief owner · {briefOwner}</p>
     </div>
     {notice && <p className="sa-error sa-card" role="alert"><CircleAlert size={18}/>{notice}</p>}
     <div className="sa-grid">
@@ -168,6 +169,7 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
     </div>
     {current?.status === 'ready' && <section className="sa-card sa-brief" aria-labelledby="sa-brief">
       <div className="sa-row"><h2 id="sa-brief">Executive brief</h2><span className="sa-status">{current.approvedAt ? 'Approved' : current.draft ? 'Ready for review' : 'Ready to draft'}</span></div>
+      <p className="sa-muted">Prepared for the {briefingRecipient}</p>
       {!current.approvedAt && <div className="sa-actions">
         {liveAI && <button disabled={!!working} onClick={() => void perform('Generating draft…', () => generate('gateway', current.id))}>Generate live draft</button>}
         <button className={liveAI ? 'sa-secondary' : ''} disabled={!!working} onClick={() => void perform('Preparing sample…', () => generate('sample', current.id))}>Use sample draft</button>

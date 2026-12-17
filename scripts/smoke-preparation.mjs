@@ -58,7 +58,14 @@ async function finish(id) {
   assert.fail('Workflow did not finish within one minute.');
 }
 
+const workspace = await call('/strategic-accounts');
+assert.equal(workspace.status, 200);
+for (const role of ['Accenture Client Account Lead', 'Accenture Managing Director', 'Northwind Payments CIO']) {
+  assert.match(await workspace.clone().text(), new RegExp(role));
+}
+
 const active = await start('recoverable');
+assert.match(active.objective, /Accenture Managing Director.*Northwind Payments CIO/);
 const duplicate = await start('recoverable');
 assert.equal(duplicate.id, active.id);
 let reply = await call('/api/preparations/draft', { id: active.id, mode: 'sample' });

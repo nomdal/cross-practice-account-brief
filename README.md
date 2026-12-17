@@ -1,6 +1,6 @@
 # Account Brief
 
-Account Brief helps sales, consultants and managed services translate account information into an executive decision. The Accenture systems integrator scenario uses fictional Northwind Payments records and explicitly simulated customer infrastructure.
+Account Brief helps sales, consultants and managed services translate account information into an executive decision. In the hypothetical Accenture scenario, a Client Account Lead prepares an Accenture Managing Director to meet the CIO of Northwind Payments, a fictional client. The records and customer infrastructure are simulated.
 
 [Customer proposal](docs/CUSTOMER-BRIEF.md) · [Product walkthrough](docs/DEMO.md) · [Evaluation results](docs/EVALUATION.md) · [Hosted workspace](https://accountbriefsapp.vercel.app/strategic-accounts)
 
