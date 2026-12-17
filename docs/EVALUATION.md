@@ -27,3 +27,7 @@ Review each generated section for factual accuracy, source authority, support fo
 ## Reproduce
 
 Run `pnpm test`, `pnpm typecheck` and `pnpm build`. Start the app and separate mock as described in [the README](../README.md). Run `APP_URL=http://127.0.0.1:4100 node scripts/smoke-preparation.mjs` against the production build. The test uses synthetic data and captures run IDs and source attempts. It exercises sample output only. Timings are poll observations from one local machine and do not establish business savings.
+
+## Production verification
+
+The production smoke test passed healthy collection, transient recovery on the third incident attempt, terminal failure on the fourth, server-side draft and approval guards, reviewer isolation, and preservation of the exact evidence and edited recommendation. Collection took 0.50 s, 6.34 s and 9.59 s in those three runs. Production uses the bundled synthetic consulting note pending anonymous access to the public source. A second live Gateway call produced a verified `gpt-5-mini` draft in 15.61 s after one rejected generation. The model proposed asking the CIO to authorize internal staffing, which the account partner should remove. The original model text is retained alongside the approved edit.
