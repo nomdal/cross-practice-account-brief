@@ -53,6 +53,7 @@ export async function POST(request: Request) {
           let model: string | undefined;
           let inputTokens: number | undefined;
           let outputTokens: number | undefined;
+          let substitutedSections: ('sales' | 'consulting')[] | undefined;
           if (mode === 'gateway') {
             const gateway = createGateway({ apiKey: config.apiKey });
             const result = streamText({
@@ -75,9 +76,11 @@ export async function POST(request: Request) {
             }
             const output = await result.output;
             phase = 'evidence-policy';
-            content = assembleModelDraft(output, run.snapshot);
-            model = (await result.response).modelId;
-            ({ inputTokens, outputTokens } = await result.totalUsage);
+            ({ content, substitutedSections } = assembleModelDraft(output, run.snapshot));
+            model = config.model;
+            const [response, usage] = await Promise.allSettled([result.response, result.totalUsage]);
+            if (response.status === 'fulfilled') model = response.value.modelId;
+            if (usage.status === 'fulfilled') ({ inputTokens, outputTokens } = usage.value);
           } else {
             content = sampleDraft(run.snapshot);
           }
@@ -87,7 +90,7 @@ export async function POST(request: Request) {
             if (!readyForDraft(stored) || stored.draft?.id !== run.draft?.id) {
               throw new Error('The draft changed while generating.');
             }
-            stored.draft = { id: randomUUID(), content, mode, model, inputTokens, outputTokens, durationMs: Date.now() - started };
+            stored.draft = { id: randomUUID(), content, mode, model, inputTokens, outputTokens, substitutedSections, durationMs: Date.now() - started };
             return stored;
           });
           send('complete', updated);

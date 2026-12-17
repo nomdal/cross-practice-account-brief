@@ -190,7 +190,10 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
           {(['executiveAsk', 'delivery', 'consulting', 'sales'] as (keyof DraftContent)[]).map(key => {
             const claim = current.draft!.content[key];
             return <article className="sa-claim" key={key}>
-              <h3>{sectionLabels[key]}</h3><p>{key === 'executiveAsk' ? current.approvedAsk ?? claim.text : claim.text}</p>
+              <h3>{sectionLabels[key]}</h3>
+              {(key === 'sales' || key === 'consulting') && current.draft!.substitutedSections?.includes(key) &&
+                <p className="sa-muted">Source-based sample used because the generated summary contained an unsupported number.</p>}
+              <p>{key === 'executiveAsk' ? current.approvedAsk ?? claim.text : claim.text}</p>
               {key === 'executiveAsk' && !current.approvedAt && <div>
                 <label htmlFor="sa-reviewed-ask">Executive ask for approval</label>
                 <select id="sa-reviewed-ask" value={selectedFocus}

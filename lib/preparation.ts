@@ -98,6 +98,7 @@ export type Preparation = {
     durationMs: number;
     inputTokens?: number;
     outputTokens?: number;
+    substitutedSections?: ('sales' | 'consulting')[];
   };
   approvedAt?: string;
   approvedAsk?: string;
@@ -122,6 +123,15 @@ export function sealEvidence(records: SourceRecord[]) {
   return parsed;
 }
 
+const numbers = (text: string) => text.toLowerCase()
+      .replace(/\b(\d+(?:\.\d+)?)\s*(million|billion|thousand)\b/g, (_, amount, unit) => amount + ({ million: 'm', billion: 'b', thousand: 'k' }[unit as 'million' | 'billion' | 'thousand']))
+      .match(/\$?\b\d+(?:,\d{3})*(?:\.\d+)?(?:[kmb]\b|%)?/g) ?? [];
+
+function hasUncitedNumbers(text: string, evidence: (typeof citedText._output)['evidence']) {
+  const cited = new Set(evidence.flatMap(item => numbers(item.quote)));
+  return numbers(text).some(number => !cited.has(number));
+}
+
 export function validateDraft(input: unknown, snapshot: SourceRecord[]): DraftContent {
   const content = draftSchema.parse(input);
   const expected = { sales: 'opportunity', consulting: 'engineering', delivery: 'incident', executiveAsk: 'incident' } as const;
@@ -135,11 +145,7 @@ export function validateDraft(input: unknown, snapshot: SourceRecord[]): DraftCo
         throw new Error('A quotation could not be verified against the frozen source.');
       }
     }
-    const numbers = (text: string) => text.toLowerCase()
-      .replace(/\b(\d+(?:\.\d+)?)\s*(million|billion|thousand)\b/g, (_, amount, unit) => amount + ({ million: 'm', billion: 'b', thousand: 'k' }[unit as 'million' | 'billion' | 'thousand']))
-      .match(/\$?\b\d+(?:,\d{3})*(?:\.\d+)?(?:[kmb]\b|%)?/g) ?? [];
-    const citedNumbers = new Set(evidence.flatMap(item => numbers(item.quote)));
-    if (numbers(content[key].text).some(number => !citedNumbers.has(number))) {
+    if (hasUncitedNumbers(content[key].text, evidence)) {
       throw new Error('A written number was missing from the cited evidence.');
     }
   }
@@ -175,15 +181,27 @@ export function policyReviewedAsk(snapshot: SourceRecord[], focus: ReviewFocus) 
   return incidentPolicy(snapshot, focus).executiveAsk.text;
 }
 
-export function assembleModelDraft(input: unknown, snapshot: SourceRecord[]): DraftContent {
+export function assembleModelDraft(input: unknown, snapshot: SourceRecord[]) {
   const { sales, consulting, suggestedFocus } = modelDraftSchema.strict().parse(input);
-  // Source authority is assigned by the application. The reviewer still checks
-  // whether the model's interpretation follows from the attached evidence.
-  return validateDraft({
-    sales: { text: sales, evidence: [quoteLine(snapshot, 'opportunity', 'Commercial position')] },
-    consulting: { text: consulting, evidence: [quoteLine(snapshot, 'engineering', 'Engineering estimate')] },
-    ...incidentPolicy(snapshot, suggestedFocus),
-  }, snapshot);
+  const deterministic = sampleDraft(snapshot);
+  const summaries = { sales, consulting };
+  const substitutedSections: ('sales' | 'consulting')[] = [];
+  for (const section of ['sales', 'consulting'] as const) {
+    // Keep usable generated context. Replace a summary with unsupported numbers
+    // using its source-derived sample, and disclose the substitution to the reviewer.
+    if (hasUncitedNumbers(summaries[section], deterministic[section].evidence)) {
+      summaries[section] = deterministic[section].text;
+      substitutedSections.push(section);
+    }
+  }
+  return {
+    content: validateDraft({
+      sales: { ...deterministic.sales, text: summaries.sales },
+      consulting: { ...deterministic.consulting, text: summaries.consulting },
+      ...incidentPolicy(snapshot, suggestedFocus),
+    }, snapshot),
+    substitutedSections,
+  };
 }
 
 export function sampleDraft(snapshot: SourceRecord[]): DraftContent {
