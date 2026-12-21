@@ -46,7 +46,7 @@ test('missing ITSM and duplicate evidence fail closed', async () => {
 
 test('conflicting evidence preserves the Friday plan and conditional estimate', async () => {
   const records = await snapshot();
-  const draft = assembleModelDraft(proposal(records), records);
+  const { content: draft } = assembleModelDraft(proposal(records), records);
   assert.match(draft.sales.text, /Sales wants.*\$4M/);
   assert.match(draft.delivery.text, /plan by Friday/);
   assert.match(draft.consulting.text, /estimates a fix next week/);
@@ -81,9 +81,10 @@ test('reviewer can change focus without changing incident policy', async () => {
 test('commercial numbers must appear in the citations', async () => {
   const records = await snapshot();
   const draft = proposal(records);
-  assert.throws(() => assembleModelDraft({
-    ...draft, sales: 'Sales proposes a $40M expansion.',
-  }, records), /number/);
+  const mixed = assembleModelDraft({ ...draft, sales: 'Sales proposes a $40M expansion.' }, records);
+  assert.deepEqual(mixed.substitutedSections, ['sales']);
+  assert.deepEqual(mixed.content.sales, sampleDraft(records).sales);
+  assert.equal(mixed.content.consulting.text, draft.consulting);
 });
 
 test('validation rejects fabricated quotes and citation to the wrong source', async () => {
@@ -99,5 +100,5 @@ test('human review still catches an inference about consensus from a valid sales
   const records = await snapshot();
   const draft = proposal(records);
   const sales = 'All participating teams support the $4 million AI expansion.';
-  assert.equal(assembleModelDraft({ ...draft, sales }, records).sales.text, sales);
+  assert.equal(assembleModelDraft({ ...draft, sales }, records).content.sales.text, sales);
 });
