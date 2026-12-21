@@ -61,7 +61,15 @@ async function collectEnterpriseRecord(id: string, source: 'opportunity' | 'inci
   try {
     const base = process.env.ENTERPRISE_API_URL ?? (process.env.VERCEL ? '' : 'http://127.0.0.1:4101');
     const url = new URL('/api/' + source, base);
-    const token = process.env.ENTERPRISE_API_TOKEN;
+    // The hosted reference uses a project-linked app credential. Keep the
+    // credential inside the step and never return it in workflow state.
+    const managed = !!process.env.VERCEL && url.origin === 'https://account-brief-enterprise-mock.vercel.app';
+    const token = managed
+      ? await (await import('@vercel/connect')).getToken(
+        'account-brief-enterprise-mock.vercel.app/account-integration',
+        { subject: { type: 'app' } },
+      )
+      : process.env.ENTERPRISE_API_TOKEN;
     if (process.env.VERCEL && (url.protocol !== 'https:' || !token || token.length < 32)) {
       throw new Error('Configure an authenticated HTTPS enterprise service.');
     }
@@ -84,7 +92,7 @@ async function collectEnterpriseRecord(id: string, source: 'opportunity' | 'inci
     const record = sourceRecord.parse(await response.json());
     if (record.source !== source) throw new Error('Enterprise source identity does not match.');
     await writeProgress(id, source, {
-      status: 'ready', attempt, maxAttempts, revision: record.revision, httpStatus, transport: 'External HTTP mock',
+      status: 'ready', attempt, maxAttempts, revision: record.revision, httpStatus, transport: managed ? 'Vercel Connect · API key' : 'External HTTP mock',
     });
     return record;
   } catch (error) {
