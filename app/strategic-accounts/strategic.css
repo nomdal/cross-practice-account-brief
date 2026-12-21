@@ -5,12 +5,10 @@
 .sa-brand { display:flex; gap:10px; align-items:center; font-weight:700; font-size:1rem; }
 .sa-disclosure { padding-block:14px; color:var(--sa-subtle); font-size:.78rem; }
 .sa-main { padding-bottom:60px; }
-.sa-hero { padding:30px 0 25px; max-width:740px; }
-.sa h1 { font-size:clamp(2rem,5vw,3.5rem); font-weight:750; letter-spacing:-.045em; line-height:1.08; }
+.sa-hero { padding:14px 0 22px; max-width:740px; }
+.sa h1 { font-size:clamp(2rem,4vw,2.8rem); font-weight:750; letter-spacing:-.045em; line-height:1.08; }
 .sa-hero p { margin-block:11px; line-height:1.55; }
 .sa-eyebrow { color:var(--sa-purple); font-size:.75rem; text-transform:uppercase; font-weight:750; letter-spacing:.12em; }
-.sa-meeting { display:flex; gap:12px; flex-wrap:wrap; font-size:.85rem; color:var(--sa-subtle); margin-top:15px; }
-.sa-meeting span:first-child { font-weight:700; color:var(--sa-ink); }
 .sa-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
 .sa-card { border:1px solid var(--sa-line); border-radius:14px; background:white; padding:22px; min-width:0; box-shadow:0 3px 10px #231b3508; }
 .sa-unlock { width:min(480px,calc(100% - 40px)); margin:55px auto; }
@@ -34,7 +32,6 @@
 .sa-sources li[data-status=failed] .sa-status,.sa-error { color:#a21a38; }
 .sa-state,.sa-muted,.sa details { font-size:.84rem; color:var(--sa-subtle); margin-top:10px; }
 .sa-error { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-.sa-brief { margin-top:16px; }
 .sa-actions { display:flex; gap:7px 10px; flex-wrap:wrap; }
 .sa-document { margin-top:12px; }
 .sa-claim { padding:13px 0; border-top:1px solid var(--sa-line); }
@@ -46,3 +43,49 @@
 .sa a svg { display:inline-block; }
 .sa-loading { padding:40px; }
 @media (max-width:680px) { .sa-grid { grid-template-columns:1fr; } .sa-card { padding:16px; } }
+.sa h2 { display:flex; gap:9px; align-items:center; }
+.sa h2 svg,.sa-empty svg { color:var(--sa-purple); }
+.sa h1,.sa p,.sa h2,.sa-library strong { overflow-wrap:anywhere; }
+.sa button:hover:enabled { background:#361963; }
+.sa button.sa-secondary:hover:enabled { background:#eee8f8; }
+.sa-help,.sa-demo p,.sa-empty p { color:var(--sa-subtle); font-size:.9rem; margin:10px 0; line-height:1.55; }
+.sa-create > button { width:100%; justify-content:center; padding:13px; }
+.sa-create textarea { line-height:1.55; resize:vertical; }
+.sa details.sa-demo { border-top:1px solid var(--sa-line); padding-top:15px; margin-top:20px; }
+.sa-count,.sa-pill { font-size:.76rem; color:var(--sa-purple); background:#f1ecfc; border-radius:20px; padding:3px 9px; font-weight:650; letter-spacing:0; flex-shrink:0; }
+.sa-count { margin-left:auto; }
+.sa-empty { text-align:center; padding:60px 16px; }
+.sa-empty svg { margin:0 auto 14px; }
+.sa-library { margin:14px -8px 0; list-style:none; padding:0; max-height:365px; overflow-y:auto; }
+.sa-library li { border-top:1px solid var(--sa-line); }
+.sa-library button { background:white; color:var(--sa-ink); display:grid; width:100%; text-align:left; margin:0; padding:14px 9px; }
+.sa-library button:hover:enabled { background:#f6f3fb; }
+.sa-library button:focus-visible { outline-offset:-2px; }
+.sa-library small,.sa-excerpt { color:var(--sa-subtle); font-weight:400; }
+.sa-library .sa-row { align-items:center; }
+.sa-library small { font-size:.78rem; }
+.sa-excerpt { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.sa-pill[data-state=Approved] { background:#e4f5eb; color:#145837; }
+.sa-pill[data-state=Blocked] { background:#ffe9ef; color:#982344; }
+.sa-detail { align-items:start; grid-template-columns:minmax(0,1.7fr) minmax(335px,1fr); }
+.sa-detail aside { grid-column:2; grid-row:1; }
+.sa-detail section { grid-column:1; grid-row:1; }
+.sa-detail code { display:block; margin:6px 0; }
+.sa-nav button { margin-top:2px; }
+.sa-sources li { font-size:.88rem; }
+.sa-sources .sa-status { max-width:45%; }
+@media (max-width:810px) {
+  .sa-grid { grid-template-columns:minmax(0,1fr); }
+  .sa-detail aside,.sa-detail section { grid-column:auto; grid-row:auto; }
+  .sa-detail:has(.sa-document) aside { order:2; }
+  .sa-frame { width:calc(100% - 28px); }
+  .sa-nav button { font-size:.79rem; padding:9px; gap:4px; }
+  .sa-empty { padding:24px 8px; }
+  .sa-header .sa-frame { font-size:.74rem; }
+  .sa-brand { font-size:.92rem; }
+  .sa input,.sa select,.sa textarea { font-size:1rem; }
+}
+
+.sa-jump { display:none; }
+.sa #history { scroll-margin-top:16px; }
+@media (max-width:810px) { .sa-jump { display:inline-block; font-size:.88rem; margin-top:12px; } }

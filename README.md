@@ -6,7 +6,7 @@ Account Brief helps sales, consultants and managed services translate account in
 
 ## Try the briefing
 
-Open `/strategic-accounts` and enter the reviewer secret if prompted. Use the prefilled meeting objective, select **Incident source recovers after two 503s**, then click **Prepare briefing**. Wait for all three sources and check **Execution details**. Generate a draft using the verified live option or **Use sample draft**. Read the incident citation, choose **Executive ask for approval**, and approve. The original draft and citations are preserved. Start another preparation to repeat the scenario. Prior versions are available in **Past preparations**.
+Open `/strategic-accounts` and enter the access code if prompted. In **New briefing**, edit the meeting objective and click **Create briefing**. Keep the page open while the app checks three records and drafts the briefing. Review the citations, select the executive ask and click **Approve briefing**. **Previous briefings** lists saved drafts, approvals and blocked attempts for this browser. Open **Demo scenarios** only to simulate an outage.
 
 ## Run locally
 
