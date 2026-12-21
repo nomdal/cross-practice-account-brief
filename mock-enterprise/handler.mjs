@@ -3,11 +3,16 @@ import { responseFor } from './records.mjs';
 
 export function enterpriseRequest(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const token = process.env.ENTERPRISE_API_TOKEN;
+  // Allow the existing credential and a separately managed Connect credential.
+  const tokens = [process.env.ENTERPRISE_API_TOKEN, process.env.ENTERPRISE_CONNECT_TOKEN]
+    .filter(token => token && token.length >= 32);
   const local = process.env.MOCK_LOCAL === '1' && !process.env.VERCEL;
   const supplied = Buffer.from(req.headers.authorization ?? '');
-  const expected = Buffer.from('Bearer ' + (token ?? ''));
-  if (!local && (!token || token.length < 32 || supplied.length !== expected.length || !timingSafeEqual(supplied, expected))) {
+  const authorized = tokens.some(token => {
+    const expected = Buffer.from('Bearer ' + token);
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  });
+  if (!local && !authorized) {
     res.writeHead(401).end();
     return;
   }
