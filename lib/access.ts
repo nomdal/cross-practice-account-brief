@@ -1,10 +1,11 @@
 import { createHmac,timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
-export const localAccess=()=>!process.env.VERCEL && !process.env.DEMO_ACCESS_SECRET;
-const digest=(v:string)=>createHmac('sha256',process.env.DEMO_ACCESS_SECRET||'disabled').update(v).digest('hex');
+export const demoAccessSecret=()=>process.env.STRATEGIC_ACCESS_SECRET || process.env.DEMO_ACCESS_SECRET;
+export const localAccess=()=>!process.env.VERCEL && !demoAccessSecret();
+const digest=(v:string)=>createHmac('sha256',demoAccessSecret()||'disabled').update(v).digest('hex');
 export function matches(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);}
 export function sessionToken(){const expires=Date.now()+8*60*60*1000;return `${expires}.${digest(String(expires))}`;}
-export async function authorized(){if(localAccess())return true;if(!process.env.DEMO_ACCESS_SECRET || process.env.DEMO_ACCESS_SECRET.length<32)return false;const token=(await cookies()).get('ab-session')?.value||'';const [expiry,sig]=token.split('.');return Number(expiry)>Date.now()&&matches(sig||'',digest(expiry||''));}
+export async function authorized(){if(localAccess())return true;if((demoAccessSecret()?.length??0)<32)return false;const token=(await cookies()).get('ab-session')?.value||'';const [expiry,sig]=token.split('.');return Number(expiry)>Date.now()&&matches(sig||'',digest(expiry||''));}
 export function requireSameOrigin(req: Request) {
   const origin = req.headers.get('origin');
   const url = new URL(req.url);
