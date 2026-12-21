@@ -2,7 +2,7 @@
 
 Account Brief helps sales, consultants and managed services translate account information into an executive decision. In the hypothetical Accenture scenario, a Client Account Lead prepares an Accenture Managing Director to meet the CIO of NoahBankLLC, a fictional client. The records and customer infrastructure are simulated.
 
-[Hosted workspace](https://accountbriefsapp.vercel.app/strategic-accounts)
+[Hosted workspace](https://accountbriefsapp.vercel.app/strategic-accounts) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md)
 
 ## Try the briefing
 
