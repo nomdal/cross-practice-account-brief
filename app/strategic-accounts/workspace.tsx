@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowUpRight, Check, CircleAlert, Layers3, LockKeyhole, RefreshCw, ShieldCheck } from 'lucide-react';
-import { accountName, briefOwner, briefingRecipient, clientParticipant, labels, objective, sectionLabels, sourceNames, type DraftContent, type Preparation, type Scenario } from '@/lib/preparation';
+import { accountName, briefOwner, briefingRecipient, clientParticipant, defaultReviewFocus, labels, objective, reviewOptions, sectionLabels, sourceNames, type DraftContent, type Preparation, type ReviewFocus, type Scenario } from '@/lib/preparation';
 
 async function post(path: string, input: object) {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
@@ -55,8 +55,10 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
   const [working, setWorking] = useState('');
   const [notice, setNotice] = useState('');
   const [partial, setPartial] = useState('');
-  const [edit, setEdit] = useState<{ draft: string; text: string }>();
-  const reviewedAsk = edit?.draft && edit.draft === current?.draft?.id ? edit.text : current?.draft?.content.executiveAsk.text;
+  const [edit, setEdit] = useState<{ draft: string; focus: ReviewFocus }>();
+  const proposedFocus = current?.draft?.content.executiveAsk.text === reviewOptions['review-and-expansion'].text
+    ? 'review-and-expansion' : defaultReviewFocus;
+  const selectedFocus = edit && edit.draft === current?.draft?.id ? edit.focus : proposedFocus;
   const collecting = runs.some(run => run.status === 'collecting');
 
   useEffect(() => {
@@ -122,7 +124,7 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
       <p className="sa-eyebrow">Accenture / Financial Services</p>
       <h1>{accountName}</h1>
       <p>Bring sales, technology consulting and managed services together before the client meeting.</p>
-      <div className="sa-meeting"><span>{briefingRecipient} meets {clientParticipant}</span><span>December 17 · 9:00 AM</span></div>
+      <div className="sa-meeting"><span>{briefingRecipient} meets {clientParticipant}</span><span>December 17, 2026 · 9:00 AM</span></div>
       <p className="sa-muted">Brief owner · {briefOwner}</p>
     </div>
     {notice && <p className="sa-error sa-card" role="alert"><CircleAlert size={18}/>{notice}</p>}
@@ -144,7 +146,7 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
         {runs.length > 1 && <div className="sa-history">
           <label htmlFor="sa-history">Past preparations</label>
           <select id="sa-history" value={current?.id || ''} onChange={event => setSelection(event.target.value)}>
-            {runs.map(run => <option key={run.id} value={run.id}>{new Date(run.createdAt).toLocaleTimeString()} · {run.approvedAt ? 'Approved' : run.status} · {run.scenario}</option>)}
+            {runs.map(run => <option key={run.id} value={run.id}>{run.accountLabel ?? 'Prior scenario'} · {new Date(run.createdAt).toLocaleString()} · {run.approvedAt ? 'Approved' : run.status} · {run.scenario}</option>)}
           </select>
         </div>}
       </section>
@@ -169,18 +171,21 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
     </div>
     {current?.status === 'ready' && <section className="sa-card sa-brief" aria-labelledby="sa-brief">
       <div className="sa-row"><h2 id="sa-brief">Executive brief</h2><span className="sa-status">{current.approvedAt ? 'Approved' : current.draft ? 'Ready for review' : 'Ready to draft'}</span></div>
-      <p className="sa-muted">Prepared for the {briefingRecipient}</p>
+      <p className="sa-muted">{current.accountLabel ?? 'Prior scenario'} · Prepared for the {briefingRecipient}
+        {current.approvedAt ? ' · Approved ' + new Date(current.approvedAt).toLocaleString() : ''}</p>
       {!current.approvedAt && <div className="sa-actions">
         {liveAI && <button disabled={!!working} onClick={() => void perform('Generating draft…', () => generate('gateway', current.id))}>Generate live draft</button>}
         <button className={liveAI ? 'sa-secondary' : ''} disabled={!!working} onClick={() => void perform('Preparing sample…', () => generate('sample', current.id))}>Use sample draft</button>
-        {current.draft && <button className="sa-secondary" disabled={!!working || (reviewedAsk?.trim().length ?? 0) < 8} onClick={() => void perform('Approving…', async () => {
-          const response = await post('/api/preparations', { action: 'approve', id: current.id, draftId: current.draft?.id, reviewedAsk });
+        {current.draft && <button className="sa-secondary" disabled={!!working} onClick={() => void perform('Approving…', async () => {
+          const response = await post('/api/preparations', { action: 'approve', id: current.id, draftId: current.draft?.id, reviewFocus: selectedFocus });
           saveRun(await response.json());
         })}>Approve briefing</button>}
       </div>}
-      {working && <p role="status">{working}{partial ? ' ' + partial : ''}</p>}
+      {working && <p role="status">{working}{partial ? ' Unverified consulting draft · ' + partial : ''}</p>}
       {current.draft && <>
-        <p className="sa-muted">{current.draft.mode === 'sample' ? 'Deterministic sample · no model call' : 'AI Gateway · ' + (current.draft.model ?? 'model reported in Gateway')} · {current.draft.durationMs} ms generation</p>
+        <p className="sa-muted">{current.draft.mode === 'sample' ? 'Deterministic sample · no model call' : 'AI Gateway · ' + (current.draft.model ?? 'model reported in Gateway')} · {current.draft.durationMs} ms generation
+          {current.draft.inputTokens != null && current.draft.outputTokens != null
+            ? ` · ${current.draft.inputTokens} input / ${current.draft.outputTokens} output tokens` : ''}</p>
         <div className="sa-document">
           {(['executiveAsk', 'delivery', 'consulting', 'sales'] as (keyof DraftContent)[]).map(key => {
             const claim = current.draft!.content[key];
@@ -188,10 +193,14 @@ function Workspace({ liveAI }: { liveAI: boolean }) {
               <h3>{sectionLabels[key]}</h3><p>{key === 'executiveAsk' ? current.approvedAsk ?? claim.text : claim.text}</p>
               {key === 'executiveAsk' && !current.approvedAt && <div>
                 <label htmlFor="sa-reviewed-ask">Executive ask for approval</label>
-                <textarea id="sa-reviewed-ask" rows={3} maxLength={650} value={reviewedAsk ?? ''}
-                  onChange={event => setEdit({ draft: current.draft!.id, text: event.target.value })}/>
+                <select id="sa-reviewed-ask" value={selectedFocus}
+                  onChange={event => setEdit({ draft: current.draft!.id, focus: event.target.value as ReviewFocus })}>
+                  {Object.entries(reviewOptions).map(([value, option]) => <option key={value} value={value}>{option.label}</option>)}
+                </select>
+                {!current.accountLabel && <p className="sa-muted">Historical draft. Generate a new draft before using it in the current scenario.</p>}
+                <p>{reviewOptions[selectedFocus].text}</p>
               </div>}
-              {key === 'executiveAsk' && current.approvedAsk && <details><summary>Original draft before reviewer edit</summary><p>{claim.text}</p></details>}
+              {key === 'executiveAsk' && current.approvedAsk && <details><summary>Proposed ask before review</summary><p>{claim.text}</p></details>}
               {claim.evidence.map(cite => {
                 const record = current.snapshot?.find(item => item.source === cite.source);
                 return <details key={cite.source + cite.quote}>

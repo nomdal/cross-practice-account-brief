@@ -13,24 +13,29 @@ async function collectEngineering(id: string) {
   'use step';
   const { readFile } = await import('node:fs/promises');
   const { fetchNote, TemporarySourceError } = await import('../lib/engineering-source');
-  const { sourceRecord } = await import('../lib/preparation');
+  const { accountId, sourceRecord } = await import('../lib/preparation');
   const { attempt, maxAttempts } = getStepMetadata();
   await writeProgress(id, 'engineering', { status: 'fetching', attempt, maxAttempts });
   // The bundled note is for testing. Production reads the pinned GitHub revision.
   const bundled = process.env.VERCEL_ENV !== 'production' && process.env.PREPARATION_NOTES_MODE === 'bundled';
-  const repo = bundled ? undefined : process.env.PREPARATION_NOTES_REPO;
-  const revision = process.env.PREPARATION_NOTES_SHA;
-  const path = 'fixtures/northwind/engineering.md';
+  const defaultPath = 'fixtures/noah-bank-llc/engineering.md';
+  // The public fixture advances only through a reviewed code change. An explicit
+  // path opts into a complete override, leaving older deployment settings inert.
+  const overridePath = process.env.PREPARATION_NOTES_PATH;
+  const useGitHub = !bundled && (process.env.VERCEL || overridePath);
+  const repo = useGitHub ? (overridePath ? process.env.PREPARATION_NOTES_REPO : 'nomdal/cross-practice-account-brief') : undefined;
+  const revision = overridePath ? process.env.PREPARATION_NOTES_SHA : '38f63ba94c2102dfb3f435cd8308a2ba97e64750';
+  const path = useGitHub && overridePath ? overridePath : defaultPath;
   try {
     if (repo && (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !revision || !/^[a-f0-9]{40}$/.test(revision))) {
       throw new Error('Expected an allowlisted GitHub repository and a full commit SHA.');
     }
-    if (!repo && process.env.VERCEL && !bundled) throw new Error('Hosted GitHub source is not configured.');
+    if (!repo && useGitHub) throw new Error('Hosted GitHub source is not configured.');
     const file = repo ? await fetchNote(repo, path, revision!) : null;
     if (file && (file.encoding !== 'base64' || file.size > 5000)) throw new Error('Invalid engineering note.');
     const body = file ? Buffer.from(file.content, 'base64').toString('utf8') : await readFile(path, 'utf8');
     const record = sourceRecord.parse({
-      account: 'northwind', source: 'engineering', title: 'Consulting integration analysis',
+      account: accountId, source: 'engineering', title: 'Consulting integration analysis',
       recordId: path, revision: (repo ? revision : process.env.VERCEL_GIT_COMMIT_SHA) ?? 'local-fixture', asOf: '2026-12-16T16:00:00Z', body,
       url: repo ? `https://github.com/${repo}/blob/${revision}/${path}` : undefined,
     });
@@ -49,7 +54,7 @@ collectEngineering.maxRetries = 2;
 
 async function collectEnterpriseRecord(id: string, source: 'opportunity' | 'incident', scenario: Scenario) {
   'use step';
-  const { sourceRecord } = await import('../lib/preparation');
+  const { accountId, sourceRecord } = await import('../lib/preparation');
   const { attempt, maxAttempts } = getStepMetadata();
   await writeProgress(id, source, { status: 'fetching', attempt, maxAttempts });
   let httpStatus: number | undefined;
@@ -60,7 +65,7 @@ async function collectEnterpriseRecord(id: string, source: 'opportunity' | 'inci
     if (process.env.VERCEL && (url.protocol !== 'https:' || !token || token.length < 32)) {
       throw new Error('Configure an authenticated HTTPS enterprise service.');
     }
-    url.search = new URLSearchParams({ account: 'northwind', scenario, attempt: String(attempt) }).toString();
+    url.search = new URLSearchParams({ account: accountId, scenario, attempt: String(attempt) }).toString();
     let response: Response;
     try {
       response = await fetch(url, {
@@ -103,7 +108,7 @@ async function finish(id: string, records?: SourceRecord[]) {
       run.status = 'ready';
     } else {
       run.status = 'incomplete';
-      run.error = 'Required evidence is unavailable. The account partner should confirm the record with its owner before restarting preparation.';
+      run.error = 'Required evidence is unavailable. The Client Account Lead should confirm the record with its owner before restarting preparation.';
     }
   });
 }
