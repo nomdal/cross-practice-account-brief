@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { responseFor } from '../mock-enterprise/records.mjs';
 import {
   accountId, assembleModelDraft, newPreparation, ownedPreparation, policyReviewedAsk,
-  readyForDraft, sampleDraft, sealEvidence, sourceRecord,
+  readyForDraft, sampleDraft, sealEvidence, sourceRecord, validateDraft,
 } from '../lib/preparation';
 
 async function snapshot() {
@@ -18,7 +18,7 @@ async function snapshot() {
 
 function proposal(records: Awaited<ReturnType<typeof snapshot>>) {
   const { sales, consulting } = sampleDraft(records);
-  return { sales, consulting, suggestedFocus: 'joint-review' };
+  return { sales: sales.text, consulting: consulting.text, suggestedFocus: 'joint-review' };
 }
 
 test('recoverable outage affects only ITSM and sustained failure exhausts all attempts', () => {
@@ -82,22 +82,22 @@ test('commercial numbers must appear in the citations', async () => {
   const records = await snapshot();
   const draft = proposal(records);
   assert.throws(() => assembleModelDraft({
-    ...draft, sales: { ...draft.sales, text: 'Sales proposes a $40M expansion.' },
+    ...draft, sales: 'Sales proposes a $40M expansion.',
   }, records), /number/);
 });
 
 test('validation rejects fabricated quotes and citation to the wrong source', async () => {
   const records = await snapshot();
-  const draft = proposal(records);
-  assert.throws(() => assembleModelDraft({ ...draft, sales: {
+  const draft = sampleDraft(records);
+  assert.throws(() => validateDraft({ ...draft, sales: {
     ...draft.sales, evidence: [{ source: 'opportunity', quote: 'A completely fabricated sales quote.' }],
   } }, records), /quotation/);
-  assert.throws(() => assembleModelDraft({ ...draft, sales: draft.consulting }, records), /required source/);
+  assert.throws(() => validateDraft({ ...draft, sales: draft.consulting }, records), /required source/);
 });
 
 test('human review still catches an inference about consensus from a valid sales quote', async () => {
   const records = await snapshot();
   const draft = proposal(records);
-  const sales = { ...draft.sales, text: 'All participating teams support the $4M AI expansion.' };
-  assert.equal(assembleModelDraft({ ...draft, sales }, records).sales.text, sales.text);
+  const sales = 'All participating teams support the $4 million AI expansion.';
+  assert.equal(assembleModelDraft({ ...draft, sales }, records).sales.text, sales);
 });

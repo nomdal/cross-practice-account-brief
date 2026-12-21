@@ -56,7 +56,9 @@ export const reviewFocus = z.enum(['joint-review', 'review-and-expansion']);
 export type ReviewFocus = z.infer<typeof reviewFocus>;
 export const defaultReviewFocus: ReviewFocus = 'joint-review';
 
-export const modelDraftSchema = draftSchema.pick({ sales: true, consulting: true }).extend({
+export const modelDraftSchema = z.object({
+  sales: z.string().min(1).max(650),
+  consulting: z.string().min(1).max(650),
   suggestedFocus: reviewFocus,
 });
 
@@ -133,7 +135,9 @@ export function validateDraft(input: unknown, snapshot: SourceRecord[]): DraftCo
         throw new Error('A quotation could not be verified against the frozen source.');
       }
     }
-    const numbers = (text: string) => text.toLowerCase().match(/\$?\b\d+(?:,\d{3})*(?:\.\d+)?(?:[kmb]\b|%)?/g) ?? [];
+    const numbers = (text: string) => text.toLowerCase()
+      .replace(/\b(\d+(?:\.\d+)?)\s*(million|billion|thousand)\b/g, (_, amount, unit) => amount + ({ million: 'm', billion: 'b', thousand: 'k' }[unit as 'million' | 'billion' | 'thousand']))
+      .match(/\$?\b\d+(?:,\d{3})*(?:\.\d+)?(?:[kmb]\b|%)?/g) ?? [];
     const citedNumbers = new Set(evidence.flatMap(item => numbers(item.quote)));
     if (numbers(content[key].text).some(number => !citedNumbers.has(number))) {
       throw new Error('A written number was missing from the cited evidence.');
@@ -173,7 +177,13 @@ export function policyReviewedAsk(snapshot: SourceRecord[], focus: ReviewFocus) 
 
 export function assembleModelDraft(input: unknown, snapshot: SourceRecord[]): DraftContent {
   const { sales, consulting, suggestedFocus } = modelDraftSchema.strict().parse(input);
-  return validateDraft({ sales, consulting, ...incidentPolicy(snapshot, suggestedFocus) }, snapshot);
+  // Source authority is assigned by the application. The reviewer still checks
+  // whether the model's interpretation follows from the attached evidence.
+  return validateDraft({
+    sales: { text: sales, evidence: [quoteLine(snapshot, 'opportunity', 'Commercial position')] },
+    consulting: { text: consulting, evidence: [quoteLine(snapshot, 'engineering', 'Engineering estimate')] },
+    ...incidentPolicy(snapshot, suggestedFocus),
+  }, snapshot);
 }
 
 export function sampleDraft(snapshot: SourceRecord[]): DraftContent {
