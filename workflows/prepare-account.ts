@@ -16,7 +16,8 @@ async function collectEngineering(id: string) {
   const { sourceRecord } = await import('../lib/preparation');
   const { attempt, maxAttempts } = getStepMetadata();
   await writeProgress(id, 'engineering', { status: 'fetching', attempt, maxAttempts });
-  const bundled = process.env.PREPARATION_NOTES_MODE === 'bundled';
+  // The bundled note is for testing. Production reads the pinned GitHub revision.
+  const bundled = process.env.VERCEL_ENV !== 'production' && process.env.PREPARATION_NOTES_MODE === 'bundled';
   const repo = bundled ? undefined : process.env.PREPARATION_NOTES_REPO;
   const revision = process.env.PREPARATION_NOTES_SHA;
   const path = 'fixtures/northwind/engineering.md';
